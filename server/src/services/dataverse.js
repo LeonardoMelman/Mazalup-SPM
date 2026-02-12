@@ -23,7 +23,7 @@ async function dvRequest(method, url, data) {
         ...(data ? { "Content-Type": "application/json" } : {}),
         "OData-MaxVersion": "4.0",
         "OData-Version": "4.0",
-        Prefer: "return=representation",
+        Prefer: 'return=representation,odata.include-annotations="OData.Community.Display.V1.FormattedValue"',
       },
     });
     return res.data;
@@ -136,9 +136,26 @@ async function createBatch({
   }
 }
 
+async function listPaymentsByBatch(batchId) {
+  const paymentsSet = process.env.DV_PAYMENTS_ENTITYSET || "cra0a_spm_paymentses";
+
+  // lookup al batch: normalmente el lookup queda como _cra0a_batch_value
+  // Si tu schema tiene otro nombre, lo ajustamos.
+  const safeId = String(batchId).replace(/[{}]/g, "");
+  const query =
+    `$select=cra0a_spm_paymentsid,cra0a_sourcebank,cra0a_recipientcbu,cra0a_rownumber,cra0a_amount,cra0a_reason,cra0a_status,cra0a_errormessage,createdon` +
+    `&$filter=_cra0a_batch_value eq ${safeId}` +
+    `&$orderby=createdon desc&$top=200`;
+
+  return dvGet(paymentsSet, query);
+}
+
+
 module.exports = {
   dvGet,
   dvCreate,
   createBatch,
   getSpmUserIdByEmail,
+  listPaymentsByBatch,
 };
+
